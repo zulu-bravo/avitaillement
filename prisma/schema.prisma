@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Trip {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  startDate DateTime
+  endDate   DateTime
+  notes     String?
+  createdAt DateTime @default(now())
+
+  participants Participant[]
+  meals        Meal[]
+  categories   Category[]
+}
+
+model Participant {
+  id     String  @id @default(cuid())
+  tripId String
+  name   String
+  diet   String? // free text: "végétarien, sans gluten, ..."
+
+  trip       Trip         @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  attendance Attendance[]
+  votes      Vote[]
+
+  @@index([tripId])
+}
+
+model Attendance {
+  id            String   @id @default(cuid())
+  participantId String
+  day           DateTime // a calendar day (00:00 UTC)
+
+  participant Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+
+  @@unique([participantId, day])
+}
+
+model Meal {
+  id     String   @id @default(cuid())
+  tripId String
+  day    DateTime
+  type   String // LUNCH | DINNER (stored as string for sqlite)
+  name   String
+  notes  String?
+
+  trip  Trip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  items MealItem[]
+  votes Vote[]
+
+  @@index([tripId, day])
+}
+
+model MealItem {
+  id           String  @id @default(cuid())
+  mealId       String
+  ingredient   String
+  qtyPerPerson Float
+  unit         String // g, ml, pièce, ...
+  aisle        String // rayon: épicerie, frais, fruits/légumes, etc.
+
+  meal Meal @relation(fields: [mealId], references: [id], onDelete: Cascade)
+
+  @@index([mealId])
+}
+
+// Categories without per-day planning: petit-déj, snacks, apéro, boissons, ...
+model Category {
+  id     String  @id @default(cuid())
+  tripId String
+  name   String
+  icon   String? // emoji optionnel
+
+  trip  Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  items CategoryItem[]
+
+  @@index([tripId])
+}
+
+model CategoryItem {
+  id           String  @id @default(cuid())
+  categoryId   String
+  ingredient   String
+  qtyPerPerson Float? // null si quantité fixe
+  qtyTotal     Float? // utilisé si qtyPerPerson est null
+  unit         String
+  aisle        String
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  votes    Vote[]
+
+  @@index([categoryId])
+}
+
+// Polymorphic vote: target = MEAL or CATEGORY_ITEM
+model Vote {
+  id            String  @id @default(cuid())
+  participantId String
+  mealId        String?
+  categoryItemId String?
+  value         Int // -1 (j'aime pas), 0 (neutre), 1 (j'aime)
+
+  participant  Participant   @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  meal         Meal?         @relation(fields: [mealId], references: [id], onDelete: Cascade)
+  categoryItem CategoryItem? @relation(fields: [categoryItemId], references: [id], onDelete: Cascade)
+
+  @@unique([participantId, mealId])
+  @@unique([participantId, categoryItemId])
+}

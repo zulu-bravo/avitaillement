@@ -1,0 +1,19 @@
+# Tout passe par index.php sauf les fichiers/dossiers existants
+RewriteEngine On
+
+# Bloque l'accès au dossier data (DB SQLite)
+RewriteRule ^data/ - [F,L]
+
+# Sert les assets statiques tels quels
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Front controller
+RewriteRule ^(.*)$ index.php [QSA,L]
+
+# Bonnes pratiques
+Options -Indexes
+<FilesMatch "\.(db|sqlite|sqlite3)$">
+    Require all denied
+</FilesMatch>

@@ -14,3 +14,8 @@ prisma/dev.db-journal
 prisma/migrations/dev
 
 next-env.d.ts
+
+# PHP version
+php/data/*.sqlite
+php/data/*.sqlite-*
+php/data/*.db

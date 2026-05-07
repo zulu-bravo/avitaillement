@@ -119,6 +119,22 @@ npm start
 
 Travail sur `claude/sailing-provisioning-app-8mxrZ`.
 
+## Version PHP (sous-dossier `php/`)
+
+Une réécriture complète **en PHP + SQLite (PDO)** vit dans `php/` pour le
+déploiement sur hébergement OVH mutualisé (FTP-only, pas de Node.js). Voir
+`php/README.md` pour les instructions de déploiement détaillées.
+
+- Front controller : `php/index.php` (router + dispatcher d'actions POST)
+- DB SQLite auto-créée dans `php/data/avitaillement.sqlite` à la 1re visite
+- Vues PHP avec Tailwind via CDN
+- JS minimal pour votes / "Je suis" / présence (AJAX)
+- Token CSRF via session PHP sur tous les formulaires
+- Test local : `cd php && php seed.php && php -S 127.0.0.1:8000 router.php`
+
+Les deux versions (Next.js et PHP) partagent le même schéma logique mais
+sont indépendantes — ne pas chercher à les synchroniser automatiquement.
+
 ## Conventions
 
 - Pas d'auth, pas de comptes : tout est public via le slug. Les "votes" sont

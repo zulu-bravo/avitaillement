@@ -9,7 +9,10 @@ export default async function TripHome({ params }: { params: { slug: string } })
       participants: {
         include: { attendance: true },
       },
-      meals: { include: { items: true, votes: true } },
+      meals: {
+        include: { items: true, votes: true, cook: { select: { name: true } } },
+        orderBy: [{ day: "asc" }, { type: "asc" }],
+      },
       categories: { include: { items: { include: { votes: true } } } },
     },
   });
@@ -82,6 +85,27 @@ export default async function TripHome({ params }: { params: { slug: string } })
           </div>
         )}
       </section>
+
+      {trip.meals.length > 0 && (
+        <section className="card">
+          <h2 className="text-lg font-semibold text-sea-800 mb-3">Qui cuisine quoi ?</h2>
+          <ul className="text-sm divide-y divide-sea-100">
+            {trip.meals.map((m) => (
+              <li key={m.id} className="py-1.5 flex items-baseline justify-between gap-3">
+                <span>
+                  <span className="text-sea-600 text-xs mr-2">
+                    {m.day.toISOString().slice(5, 10)} · {m.type === "LUNCH" ? "☀️" : "🌙"}
+                  </span>
+                  <span className="font-medium text-sea-800">{m.name}</span>
+                </span>
+                <span className="text-sm text-sea-700">
+                  {m.cook ? `👨‍🍳 ${m.cook.name}` : <span className="text-sea-400 italic">à attribuer</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="card">
         <h2 className="text-lg font-semibold text-sea-800 mb-2">Pour démarrer</h2>

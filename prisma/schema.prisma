@@ -30,6 +30,7 @@ model Participant {
   trip       Trip         @relation(fields: [tripId], references: [id], onDelete: Cascade)
   attendance Attendance[]
   votes      Vote[]
+  cookFor    Meal[]       @relation("MealCook")
 
   @@index([tripId])
 }
@@ -51,12 +52,15 @@ model Meal {
   type   String // LUNCH | DINNER (stored as string for sqlite)
   name   String
   notes  String?
+  cookId String?
 
-  trip  Trip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  trip  Trip         @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  cook  Participant? @relation("MealCook", fields: [cookId], references: [id], onDelete: SetNull)
   items MealItem[]
   votes Vote[]
 
   @@index([tripId, day])
+  @@index([cookId])
 }
 
 model MealItem {

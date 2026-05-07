@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { AISLES, UNITS, eachDay, formatDay } from "@/lib/utils";
 import { VoteButtons } from "@/components/VoteButtons";
+import { CookSelect } from "@/components/CookSelect";
 import {
   addMeal,
   addMealItem,
@@ -23,7 +24,7 @@ export default async function MealsPage({ params }: { params: { slug: string } }
         select: { id: true, name: true, attendance: { select: { day: true } } },
       },
       meals: {
-        include: { items: true, votes: true },
+        include: { items: true, votes: true, cook: { select: { id: true, name: true } } },
         orderBy: [{ day: "asc" }, { type: "asc" }],
       },
     },
@@ -75,6 +76,14 @@ export default async function MealsPage({ params }: { params: { slug: string } }
                               {meal.notes && (
                                 <div className="text-xs text-sea-600 mt-0.5">{meal.notes}</div>
                               )}
+                              <div className="mt-1">
+                                <CookSelect
+                                  slug={slug}
+                                  mealId={meal.id}
+                                  cookId={meal.cookId}
+                                  participants={participantsLite}
+                                />
+                              </div>
                             </div>
                             <div className="flex items-center gap-2">
                               <VoteButtons
@@ -172,6 +181,12 @@ export default async function MealsPage({ params }: { params: { slug: string } }
                             placeholder="Ex. Pâtes carbonara"
                             className="input w-full text-sm"
                           />
+                          <select name="cookId" className="input w-full text-sm" defaultValue="">
+                            <option value="">👨‍🍳 Cuisinier (optionnel)</option>
+                            {participantsLite.map((p) => (
+                              <option key={p.id} value={p.id}>{p.name}</option>
+                            ))}
+                          </select>
                           <input
                             name="notes"
                             placeholder="Notes (optionnel)"

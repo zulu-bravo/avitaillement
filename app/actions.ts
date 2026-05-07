@@ -129,6 +129,7 @@ export async function addMeal(slug: string, formData: FormData) {
       type,
       name,
       notes: String(formData.get("notes") ?? "").trim() || null,
+      cookId: String(formData.get("cookId") ?? "").trim() || null,
     },
   });
   revalidatePath(`/t/${slug}`);
@@ -136,6 +137,14 @@ export async function addMeal(slug: string, formData: FormData) {
 
 export async function removeMeal(slug: string, mealId: string) {
   await prisma.meal.delete({ where: { id: mealId } });
+  revalidatePath(`/t/${slug}`);
+}
+
+export async function updateMealCook(slug: string, mealId: string, cookId: string) {
+  await prisma.meal.update({
+    where: { id: mealId },
+    data: { cookId: cookId.trim() || null },
+  });
   revalidatePath(`/t/${slug}`);
 }
 

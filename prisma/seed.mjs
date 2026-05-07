@@ -37,17 +37,24 @@ async function main() {
           },
           {
             name: "Camille",
-            // Camille n'est là que les 2 premiers jours
             attendance: { create: days.slice(0, 2).map((d) => ({ day: d })) },
           },
           {
             name: "Damien",
             diet: "sans gluten",
-            // Damien arrive le 2e jour
             attendance: { create: days.slice(1).map((d) => ({ day: d })) },
           },
         ],
       },
+    },
+    include: { participants: true },
+  });
+
+  const byName = Object.fromEntries(trip.participants.map((p) => [p.name, p.id]));
+
+  await prisma.trip.update({
+    where: { id: trip.id },
+    data: {
       categories: {
         create: [
           {
@@ -101,6 +108,7 @@ async function main() {
             day: days[0],
             type: "DINNER",
             name: "Pâtes carbonara",
+            cookId: byName["Bruno"],
             items: {
               create: [
                 { ingredient: "Pâtes", qtyPerPerson: 100, unit: "g", aisle: "Épicerie salée" },
@@ -114,6 +122,7 @@ async function main() {
             day: days[1],
             type: "LUNCH",
             name: "Salade niçoise",
+            cookId: byName["Camille"],
             items: {
               create: [
                 { ingredient: "Tomates", qtyPerPerson: 1, unit: "pièce", aisle: "Fruits & légumes" },
@@ -128,6 +137,7 @@ async function main() {
             type: "DINNER",
             name: "Curry de légumes",
             notes: "végé",
+            cookId: byName["Alice"],
             items: {
               create: [
                 { ingredient: "Riz basmati", qtyPerPerson: 80, unit: "g", aisle: "Épicerie salée" },
@@ -140,6 +150,7 @@ async function main() {
             day: days[2],
             type: "DINNER",
             name: "Poisson grillé",
+            cookId: byName["Damien"],
             items: {
               create: [
                 { ingredient: "Filet de cabillaud", qtyPerPerson: 150, unit: "g", aisle: "Poissonnerie" },

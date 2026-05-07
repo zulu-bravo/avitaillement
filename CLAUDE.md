@@ -82,11 +82,22 @@ L'application est accessible sur http://localhost:3000 .
   l'équipage.
 - Si tu lances `db:seed`, une sortie de démo est dispo sur `/t/demo-bretagne`.
 
+### Mettre à jour après un `git pull`
+
+```bash
+npm install         # au cas où des deps ont changé
+npx prisma migrate deploy   # applique les nouvelles migrations
+# si erreur P3005 (DB créée avec db:push sans historique de migrations) :
+#   → soit `rm prisma/dev.db && npx prisma migrate deploy && npm run db:seed`
+#   → soit `npm run db:push` qui force la synchro sans toucher à l'historique
+npx prisma generate
+```
+
 ### Réinitialiser la base
 
 ```bash
-rm prisma/dev.db
-npm run db:push
+rm prisma/dev.db prisma/dev.db-journal 2>/dev/null
+npx prisma migrate deploy
 npm run db:seed   # optionnel
 ```
 

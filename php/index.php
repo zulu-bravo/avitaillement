@@ -33,6 +33,7 @@ if ($method === 'POST') {
         case 'add_category_item':   actionAddCategoryItem($slug);
         case 'remove_category_item':actionRemoveCategoryItem($slug);
         case 'vote':                actionVote($slug);
+        case 'toggle_purchased':    actionTogglePurchased($slug);
     }
     http_response_code(400);
     exit('Unknown action');

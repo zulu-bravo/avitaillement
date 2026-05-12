@@ -21,6 +21,16 @@ function db(): PDO {
     if ($isNew) {
         $schema = file_get_contents(__DIR__ . '/schema.sql');
         $pdo->exec($schema);
+    } else {
+        // Migrations idempotentes pour les bases déjà créées
+        $pdo->exec(
+            'CREATE TABLE IF NOT EXISTS Purchased (
+                tripId TEXT NOT NULL REFERENCES Trip(id) ON DELETE CASCADE,
+                itemKey TEXT NOT NULL,
+                purchasedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (tripId, itemKey)
+            )'
+        );
     }
     return $pdo;
 }

@@ -62,6 +62,10 @@ function formatQty(float $qty, string $unit): string {
     return rtrim(rtrim(number_format($rounded, 2, '.', ''), '0'), '.') . ' ' . $unit;
 }
 
+function purchaseKey(string $aisle, string $ingredient, string $unit): string {
+    return $aisle . '||' . mb_strtolower($ingredient) . '|' . $unit;
+}
+
 function csrfToken(): string {
     if (session_status() !== PHP_SESSION_ACTIVE) {
         session_start();

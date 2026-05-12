@@ -196,6 +196,23 @@ function actionRemoveCategoryItem(string $slug): never {
     redirect('/t/' . $slug . '/categories');
 }
 
+function actionTogglePurchased(string $slug): never {
+    checkCsrf();
+    $tripId = tripIdFromSlug($slug);
+    $key = trim((string) ($_POST['itemKey'] ?? ''));
+    $purchased = ($_POST['purchased'] ?? '0') === '1';
+    if ($key === '') { http_response_code(400); exit('missing key'); }
+    if ($purchased) {
+        db()->prepare('INSERT OR IGNORE INTO Purchased(tripId, itemKey) VALUES (?, ?)')
+            ->execute([$tripId, $key]);
+    } else {
+        db()->prepare('DELETE FROM Purchased WHERE tripId = ? AND itemKey = ?')
+            ->execute([$tripId, $key]);
+    }
+    if (isAjax()) { jsonOk(); }
+    redirect('/t/' . $slug . '/courses');
+}
+
 function actionVote(string $slug): never {
     checkCsrf();
     $pid = (string) ($_POST['participantId'] ?? '');

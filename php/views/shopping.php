@@ -41,6 +41,8 @@ foreach ($cats as $c) {
 $ordered = array_filter(AISLES, fn($a) => isset($buckets[$a]));
 foreach (array_keys($buckets) as $a) if (!in_array($a, AISLES, true)) $ordered[] = $a;
 
+$purchasedKeys = purchasedKeysForTrip($trip['id']);
+
 $grandTotal = 0;
 foreach ($buckets as $b) $grandTotal += count($b);
 
@@ -72,12 +74,20 @@ tripHeader($trip, 'courses');
         </h2>
         <ul class="text-sm divide-y divide-sea-100">
           <?php foreach ($items as $it): ?>
-            <li class="py-1.5 flex items-baseline justify-between gap-3">
-              <span class="flex items-baseline gap-2">
-                <input type="checkbox" class="accent-sea-500">
+            <?php
+              $key = purchaseKey($aisle, $it['ingredient'], $it['unit']);
+              $bought = isset($purchasedKeys[$key]);
+            ?>
+            <li class="py-1.5 flex items-baseline justify-between gap-3 purchase-row <?= $bought ? 'opacity-50 line-through' : '' ?>">
+              <label class="flex items-baseline gap-2 cursor-pointer flex-1">
+                <input type="checkbox"
+                       class="accent-sea-500"
+                       data-purchase-key="<?= h($key) ?>"
+                       data-slug="<?= h($trip['slug']) ?>"
+                       <?= $bought ? 'checked' : '' ?>>
                 <span class="font-medium text-sea-800"><?= h($it['ingredient']) ?></span>
                 <span class="text-xs text-sea-500"><?= h(implode(' + ', $it['sources'])) ?></span>
-              </span>
+              </label>
               <span class="font-mono text-sea-700"><?= h(formatQty($it['qty'], $it['unit'])) ?></span>
             </li>
           <?php endforeach; ?>

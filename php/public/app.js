@@ -185,6 +185,34 @@
     });
   }
 
+  // ---- Purchased checkboxes ----
+  function initPurchasedCheckboxes() {
+    document.querySelectorAll("[data-purchase-key]").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const row = cb.closest(".purchase-row");
+        const next = cb.checked;
+        cb.disabled = true;
+        postAction("toggle_purchased", {
+          _slug: cb.dataset.slug,
+          itemKey: cb.dataset.purchaseKey,
+          purchased: next ? "1" : "0",
+        })
+          .then(() => {
+            if (row) {
+              row.classList.toggle("opacity-50", next);
+              row.classList.toggle("line-through", next);
+            }
+          })
+          .catch(() => {
+            cb.checked = !next; // rollback
+          })
+          .finally(() => {
+            cb.disabled = false;
+          });
+      });
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     initMeSelector();
     initShareButton();
@@ -192,5 +220,6 @@
     initAttendanceButtons();
     initCookSelects();
     renderVoteButtons();
+    initPurchasedCheckboxes();
   });
 })();

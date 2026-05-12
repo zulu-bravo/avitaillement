@@ -83,6 +83,14 @@ function mealsForTrip(string $tripId): array {
     return $meals;
 }
 
+function purchasedKeysForTrip(string $tripId): array {
+    $stmt = db()->prepare('SELECT itemKey FROM Purchased WHERE tripId = ?');
+    $stmt->execute([$tripId]);
+    $out = [];
+    foreach ($stmt->fetchAll() as $row) $out[$row['itemKey']] = true;
+    return $out;
+}
+
 function categoriesForTrip(string $tripId): array {
     $stmt = db()->prepare('SELECT * FROM Category WHERE tripId = ? ORDER BY name COLLATE NOCASE ASC');
     $stmt->execute([$tripId]);

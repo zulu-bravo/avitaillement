@@ -39,7 +39,7 @@ function layoutEnd(): void {
         actionUrl: <?= json_encode(url('/')) ?>
       };
     </script>
-    <script src="<?= h(url('/public/app.js')) ?>?v=3"></script>
+    <script src="<?= h(url('/public/app.js')) ?>?v=4"></script>
 </body></html><?php
 }
 

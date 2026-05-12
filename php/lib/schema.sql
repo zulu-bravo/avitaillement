@@ -75,3 +75,10 @@ CREATE UNIQUE INDEX uniq_vote_meal ON Vote(participantId, mealId)
     WHERE mealId IS NOT NULL;
 CREATE UNIQUE INDEX uniq_vote_cat  ON Vote(participantId, categoryItemId)
     WHERE categoryItemId IS NOT NULL;
+
+CREATE TABLE Purchased (
+    tripId TEXT NOT NULL REFERENCES Trip(id) ON DELETE CASCADE,
+    itemKey TEXT NOT NULL,
+    purchasedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (tripId, itemKey)
+);

@@ -71,14 +71,8 @@ function mealsForTrip(string $tripId): array {
     $byMeal = [];
     foreach ($items->fetchAll() as $it) $byMeal[$it['mealId']][] = $it;
 
-    $votes = db()->prepare("SELECT * FROM Vote WHERE mealId IN ($place)");
-    $votes->execute($ids);
-    $vbm = [];
-    foreach ($votes->fetchAll() as $v) $vbm[$v['mealId']][] = $v;
-
     foreach ($meals as &$m) {
         $m['items'] = $byMeal[$m['id']] ?? [];
-        $m['votes'] = $vbm[$m['id']] ?? [];
     }
     return $meals;
 }
@@ -102,25 +96,8 @@ function categoriesForTrip(string $tripId): array {
     $items = db()->prepare("SELECT * FROM CategoryItem WHERE categoryId IN ($place) ORDER BY ingredient ASC");
     $items->execute($ids);
     $byCat = [];
-    $itemIds = [];
     foreach ($items->fetchAll() as $it) {
         $byCat[$it['categoryId']][] = $it;
-        $itemIds[] = $it['id'];
-    }
-
-    $votesByItem = [];
-    if ($itemIds) {
-        $iplace = implode(',', array_fill(0, count($itemIds), '?'));
-        $v = db()->prepare("SELECT * FROM Vote WHERE categoryItemId IN ($iplace)");
-        $v->execute($itemIds);
-        foreach ($v->fetchAll() as $row) {
-            $votesByItem[$row['categoryItemId']][] = $row;
-        }
-    }
-    foreach ($byCat as $cid => &$its) {
-        foreach ($its as &$it) {
-            $it['votes'] = $votesByItem[$it['id']] ?? [];
-        }
     }
     foreach ($cats as &$c) {
         $c['items'] = $byCat[$c['id']] ?? [];

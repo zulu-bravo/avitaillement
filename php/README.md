@@ -54,13 +54,40 @@ détecte automatiquement le préfixe d'URL — rien à configurer.
 La base est un **simple fichier** : `data/avitaillement.sqlite`. Pour
 sauvegarder, télécharge ce fichier en FTP. Pour restaurer, écrase-le.
 
+## Accès & rôles
+
+Deux niveaux d'accès, sans création de compte :
+
+- **Organisateur** (le créateur) : tous les droits. Il est reconnu via un
+  **cookie** posé à la création. Il dispose aussi d'un **lien admin secret**
+  (`/t/<slug>/admin/<token>`) et, optionnellement, d'un **code PIN** pour
+  récupérer son rôle sur un autre appareil (`/t/<slug>/admin`).
+- **Équipage** (lien partagé `/t/<slug>`) : peut compléter les **repas** et les
+  **produits**, assigner le **cuisinier**, **cocher les achats**, et éditer
+  **sa propre** présence/régime. Ne peut pas toucher aux dates, aux
+  participants, aux catégories (les bacs) ni supprimer la sortie.
+
+Répartition « structure (organisateur) vs contenu (équipage) » appliquée
+**côté serveur** (les actions sensibles renvoient 403 sans le cookie admin).
+
+> La restriction « éditer seulement sa propre présence » est appliquée côté
+> interface (identité = sélecteur « Je suis », stockée dans le navigateur).
+> Ce n'est pas une barrière forte ; pour une séparation stricte il faudrait un
+> lien individuel par participant.
+
+### Sortie créée avant l'ajout des accès
+
+Les anciennes sorties n'ont pas de PIN : la page `/t/<slug>/admin` affiche un
+bouton « Je suis l'organisateur » pour réclamer le rôle. Définis ensuite un PIN
+pour verrouiller. Tant qu'aucun PIN n'est posé, la sortie reste réclamable.
+
 ## Sécurité
 
 - Token CSRF sur tous les formulaires (session PHP).
 - Le dossier `data/` est interdit d'accès web via `.htaccess` (`Require all
   denied`) et l'extension `.sqlite` est bloquée globalement.
-- Pas d'authentification : qui a le lien `/t/<slug>` peut tout modifier.
-  Considère que c'est une URL "secrète à partager avec l'équipage".
+- Le `ownerToken` et le hash du PIN (`password_hash`) ne sont jamais exposés à
+  l'équipage. Active **HTTPS** sur ton domaine (cookie marqué `secure`).
 
 ## Test local
 

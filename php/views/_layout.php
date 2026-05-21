@@ -39,7 +39,7 @@ function layoutEnd(): void {
         actionUrl: <?= json_encode(url('/')) ?>
       };
     </script>
-    <script src="<?= h(url('/public/app.js')) ?>?v=4"></script>
+    <script src="<?= h(url('/public/app.js')) ?>?v=5"></script>
 </body></html><?php
 }
 
@@ -52,12 +52,18 @@ function tripHeader(array $trip, string $current): void {
         ['courses' => 'Liste de courses'],
     ];
     $participants = participantsForTrip($trip['id']);
+    $owner = isOwner($trip);
     ?>
-    <header class="border-b border-sea-200 bg-white">
+    <header class="border-b border-sea-200 bg-white" data-is-owner="<?= $owner ? '1' : '0' ?>">
       <div class="mx-auto max-w-6xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <a href="<?= h(url('/')) ?>" class="text-xs text-sea-600 hover:underline">⛵ Avitaillement</a>
-          <h1 class="text-xl font-bold text-sea-800"><?= h($trip['name']) ?></h1>
+          <h1 class="text-xl font-bold text-sea-800">
+            <?= h($trip['name']) ?>
+            <?php if ($owner): ?>
+              <span class="align-middle ml-1 text-xs font-medium text-sea-600 bg-sea-100 rounded px-1.5 py-0.5">organisateur</span>
+            <?php endif; ?>
+          </h1>
           <p class="text-xs text-sea-600">
             <?= h($trip['startDate']) ?> → <?= h($trip['endDate']) ?>
           </p>
@@ -70,7 +76,11 @@ function tripHeader(array $trip, string $current): void {
               <option value="<?= h($p['id']) ?>"><?= h($p['name']) ?></option>
             <?php endforeach; ?>
           </select>
-          <button type="button" id="share-btn" class="btn btn-ghost text-xs">🔗 Partager</button>
+          <button type="button" id="share-btn" class="btn btn-ghost text-xs"
+                  data-share-url="<?= h(rtrim(url('/t/' . $trip['slug']), '/')) ?>">🔗 Partager</button>
+          <?php if (!$owner): ?>
+            <a href="<?= h(url('/t/' . $trip['slug'] . '/admin')) ?>" class="btn btn-ghost text-xs" title="Espace organisateur">⚙️ Orga</a>
+          <?php endif; ?>
         </div>
       </div>
       <nav class="mx-auto max-w-6xl px-4 flex gap-1 overflow-x-auto">

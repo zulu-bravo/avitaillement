@@ -11,8 +11,10 @@ $pdo->prepare('DELETE FROM Trip WHERE slug = ?')->execute(['demo-bretagne']);
 $tripId = cuid();
 $start = '2026-06-05';
 $end = '2026-06-08';
-$pdo->prepare('INSERT INTO Trip(id, slug, name, startDate, endDate) VALUES (?,?,?,?,?)')
-    ->execute([$tripId, 'demo-bretagne', 'Croisière Bretagne (démo)', $start, $end]);
+$ownerToken = bin2hex(random_bytes(16));
+$pinHash = password_hash('1234', PASSWORD_DEFAULT); // PIN démo : 1234
+$pdo->prepare('INSERT INTO Trip(id, slug, name, startDate, endDate, ownerToken, ownerPinHash) VALUES (?,?,?,?,?,?,?)')
+    ->execute([$tripId, 'demo-bretagne', 'Croisière Bretagne (démo)', $start, $end, $ownerToken, $pinHash]);
 
 $days = eachDay($start, $end);
 
@@ -98,3 +100,5 @@ foreach ($meals as [$d, $type, $name, $notes, $cookId, $items]) {
 }
 
 echo "✅ Sortie de démo créée : /t/demo-bretagne\n";
+echo "   PIN organisateur : 1234\n";
+echo "   Lien admin : /t/demo-bretagne/admin/$ownerToken\n";

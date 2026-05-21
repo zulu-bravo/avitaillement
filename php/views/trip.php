@@ -17,10 +17,119 @@ $stats = [
     ['Items catégories', $catItemCount],
 ];
 
+$owner = isOwner($trip);
+$crewUrl = rtrim(url('/t/' . $trip['slug']), '/');
+$adminUrl = rtrim(url('/t/' . $trip['slug'] . '/admin/' . $trip['ownerToken']), '/');
+$justCreated = isset($_GET['created']) || isset($_GET['claimed']);
+
 layoutStart($trip['name'], $trip);
 tripHeader($trip, '');
 ?>
 <div class="space-y-6">
+  <?php if ($owner && $justCreated): ?>
+    <section class="card border-sea-300 bg-sea-50">
+      <h2 class="text-lg font-semibold text-sea-800 mb-1">✅ Sortie prête !</h2>
+      <p class="text-sm text-sea-700 mb-3">
+        Tu es l'<strong>organisateur</strong> de cette sortie sur cet appareil.
+        Partage le <strong>lien équipage</strong> avec ton équipage, et garde le
+        <strong>lien admin</strong> pour toi (il donne tous les droits).
+        <?php if (empty($trip['ownerPinHash'])): ?>
+          Pense à définir un <strong>code PIN</strong> ci-dessous pour pouvoir
+          récupérer ton rôle d'organisateur depuis un autre téléphone.
+        <?php endif; ?>
+      </p>
+      <div class="space-y-2">
+        <div>
+          <span class="label">Lien équipage (à partager)</span>
+          <div class="flex gap-2">
+            <input class="input w-full text-xs" readonly value="<?= h($crewUrl) ?>" data-copy-src>
+            <button type="button" class="btn btn-ghost text-xs" data-copy="<?= h($crewUrl) ?>">Copier</button>
+          </div>
+        </div>
+        <div>
+          <span class="label">Lien admin (à garder secret)</span>
+          <div class="flex gap-2">
+            <input class="input w-full text-xs" readonly value="<?= h($adminUrl) ?>" data-copy-src>
+            <button type="button" class="btn btn-ghost text-xs" data-copy="<?= h($adminUrl) ?>">Copier</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  <?php endif; ?>
+
+  <?php if ($owner): ?>
+    <details class="card" <?= $justCreated ? 'open' : '' ?>>
+      <summary class="text-lg font-semibold text-sea-800 cursor-pointer select-none">⚙️ Espace organisateur</summary>
+      <div class="mt-4 space-y-5">
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <span class="label">Lien équipage (à partager)</span>
+            <div class="flex gap-2">
+              <input class="input w-full text-xs" readonly value="<?= h($crewUrl) ?>">
+              <button type="button" class="btn btn-ghost text-xs" data-copy="<?= h($crewUrl) ?>">Copier</button>
+            </div>
+          </div>
+          <div>
+            <span class="label">Lien admin (secret)</span>
+            <div class="flex gap-2">
+              <input class="input w-full text-xs" readonly value="<?= h($adminUrl) ?>">
+              <button type="button" class="btn btn-ghost text-xs" data-copy="<?= h($adminUrl) ?>">Copier</button>
+            </div>
+          </div>
+        </div>
+
+        <form method="post" action="<?= h(url('/')) ?>" class="border-t border-sea-100 pt-4">
+          <?php csrfInput(); ?>
+          <input type="hidden" name="_action" value="admin_set_pin">
+          <input type="hidden" name="_slug" value="<?= h($trip['slug']) ?>">
+          <span class="label">Code PIN de secours <?= empty($trip['ownerPinHash']) ? '(non défini)' : '(défini ✓)' ?></span>
+          <div class="flex gap-2 items-center">
+            <input name="pin" inputmode="numeric" autocomplete="off" placeholder="4 chiffres min. — vide pour retirer"
+                   class="input w-full max-w-xs text-sm">
+            <button type="submit" class="btn btn-primary text-sm">Enregistrer le PIN</button>
+          </div>
+          <p class="text-xs text-sea-500 mt-1">Permet de récupérer l'accès organisateur sur un autre appareil.</p>
+        </form>
+
+        <form method="post" action="<?= h(url('/')) ?>" class="border-t border-sea-100 pt-4">
+          <?php csrfInput(); ?>
+          <input type="hidden" name="_action" value="edit_trip">
+          <input type="hidden" name="_slug" value="<?= h($trip['slug']) ?>">
+          <span class="label">Modifier la sortie</span>
+          <div class="flex flex-wrap gap-2 items-end">
+            <div class="flex-1 min-w-[12rem]">
+              <input name="name" value="<?= h($trip['name']) ?>" class="input w-full text-sm" placeholder="Nom">
+            </div>
+            <div>
+              <label class="text-xs text-sea-600">Début</label>
+              <input name="startDate" type="date" value="<?= h($trip['startDate']) ?>" class="input text-sm block">
+            </div>
+            <div>
+              <label class="text-xs text-sea-600">Fin</label>
+              <input name="endDate" type="date" value="<?= h($trip['endDate']) ?>" class="input text-sm block">
+            </div>
+            <button type="submit" class="btn btn-primary text-sm">Enregistrer</button>
+          </div>
+        </form>
+
+        <div class="border-t border-sea-100 pt-4 flex flex-wrap gap-2 justify-between">
+          <form method="post" action="<?= h(url('/')) ?>">
+            <?php csrfInput(); ?>
+            <input type="hidden" name="_action" value="admin_logout">
+            <input type="hidden" name="_slug" value="<?= h($trip['slug']) ?>">
+            <button type="submit" class="btn btn-ghost text-xs">Se déconnecter (cet appareil)</button>
+          </form>
+          <form method="post" action="<?= h(url('/')) ?>" onsubmit="return confirm('Supprimer définitivement cette sortie et toutes ses données ?')">
+            <?php csrfInput(); ?>
+            <input type="hidden" name="_action" value="delete_trip">
+            <input type="hidden" name="_slug" value="<?= h($trip['slug']) ?>">
+            <button type="submit" class="btn btn-danger text-xs">Supprimer la sortie</button>
+          </form>
+        </div>
+      </div>
+    </details>
+  <?php endif; ?>
+
   <section class="grid grid-cols-2 sm:grid-cols-5 gap-3">
     <?php foreach ($stats as [$label, $value]): ?>
       <div class="card text-center">

@@ -1,11 +1,13 @@
 CREATE TABLE Trip (
-    id        TEXT PRIMARY KEY,
-    slug      TEXT NOT NULL UNIQUE,
-    name      TEXT NOT NULL,
-    startDate TEXT NOT NULL,
-    endDate   TEXT NOT NULL,
-    notes     TEXT,
-    createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    id           TEXT PRIMARY KEY,
+    slug         TEXT NOT NULL UNIQUE,
+    name         TEXT NOT NULL,
+    startDate    TEXT NOT NULL,
+    endDate      TEXT NOT NULL,
+    notes        TEXT,
+    ownerToken   TEXT NOT NULL,
+    ownerPinHash TEXT,
+    createdAt    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE Participant (
@@ -63,18 +65,6 @@ CREATE TABLE CategoryItem (
     aisle        TEXT NOT NULL
 );
 CREATE INDEX idx_categoryitem_cat ON CategoryItem(categoryId);
-
-CREATE TABLE Vote (
-    id             TEXT PRIMARY KEY,
-    participantId  TEXT NOT NULL REFERENCES Participant(id) ON DELETE CASCADE,
-    mealId         TEXT REFERENCES Meal(id) ON DELETE CASCADE,
-    categoryItemId TEXT REFERENCES CategoryItem(id) ON DELETE CASCADE,
-    value          INTEGER NOT NULL
-);
-CREATE UNIQUE INDEX uniq_vote_meal ON Vote(participantId, mealId)
-    WHERE mealId IS NOT NULL;
-CREATE UNIQUE INDEX uniq_vote_cat  ON Vote(participantId, categoryItemId)
-    WHERE categoryItemId IS NOT NULL;
 
 CREATE TABLE Purchased (
     tripId TEXT NOT NULL REFERENCES Trip(id) ON DELETE CASCADE,

@@ -127,13 +127,25 @@ déploiement sur hébergement OVH mutualisé (FTP-only, pas de Node.js). Voir
 
 - Front controller : `php/index.php` (router + dispatcher d'actions POST)
 - DB SQLite auto-créée dans `php/data/avitaillement.sqlite` à la 1re visite
+  (migrations idempotentes dans `lib/db.php` : `Purchased`, colonnes owner)
 - Vues PHP avec Tailwind via CDN
-- JS minimal pour votes / "Je suis" / présence (AJAX)
+- JS minimal pour "Je suis" / présence / achats (AJAX)
 - Token CSRF via session PHP sur tous les formulaires
 - Test local : `cd php && php seed.php && php -S 127.0.0.1:8000 router.php`
 
-Les deux versions (Next.js et PHP) partagent le même schéma logique mais
-sont indépendantes — ne pas chercher à les synchroniser automatiquement.
+### Accès (version PHP uniquement)
+
+- **Organisateur** : reconnu par cookie (`avit_owner_<slug>` = `ownerToken`),
+  posé à la création, via le lien admin `/t/<slug>/admin/<token>`, ou via PIN
+  (`ownerPinHash`, `password_hash`) sur `/t/<slug>/admin`.
+- **Équipage** (lien `/t/<slug>`) : contenu seulement (repas, produits,
+  cuisinier, achats, sa propre présence/régime).
+- Frontière « structure (orga) vs contenu (équipage) » vérifiée **côté serveur**
+  via `requireOwnerBySlug()` dans `lib/actions.php`.
+- **Pas de votes** : la fonctionnalité a été retirée de la version PHP.
+
+> La version Next.js (racine) n'a PAS l'auth ni le retrait des votes : les deux
+> implémentations sont indépendantes. La version PHP est celle déployée/à jour.
 
 ## Conventions
 

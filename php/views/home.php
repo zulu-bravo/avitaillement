@@ -9,7 +9,7 @@ layoutStart('Accueil');
     <h1 class="text-4xl font-bold text-sea-800">⛵ Avitaillement</h1>
     <p class="mt-2 text-sea-700">
       Préparez les provisions de votre prochaine sortie en voilier : participants,
-      repas, votes et liste de courses.
+      repas et liste de courses.
     </p>
   </header>
 
@@ -31,6 +31,14 @@ layoutStart('Accueil');
           <label class="label" for="endDate">Fin</label>
           <input id="endDate" name="endDate" type="date" value="<?= h($today) ?>" required class="input w-full">
         </div>
+      </div>
+      <div>
+        <label class="label" for="pin">Code organisateur (optionnel, 4 chiffres min.)</label>
+        <input id="pin" name="pin" inputmode="numeric" autocomplete="off" placeholder="Ex. 1234" class="input w-full">
+        <p class="text-xs text-sea-500 mt-1">
+          Te permet de récupérer la gestion de la sortie depuis un autre appareil.
+          Tu pourras le définir plus tard.
+        </p>
       </div>
       <button type="submit" class="btn btn-primary w-full justify-center">Créer la sortie</button>
     </form>

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/utils.php';
+require_once __DIR__ . '/auth.php';
 
 function actionCreateTrip(): never {
     checkCsrf();
@@ -21,9 +22,13 @@ function actionCreateTrip(): never {
         $slug = $base . '-' . randomSlugSuffix();
     }
 
+    $ownerToken = bin2hex(random_bytes(16));
+    $pin = preg_replace('/\D/', '', (string) ($_POST['pin'] ?? ''));
+    $pinHash = ($pin !== '' && strlen($pin) >= 4) ? password_hash($pin, PASSWORD_DEFAULT) : null;
+
     $id = cuid();
-    db()->prepare('INSERT INTO Trip(id, slug, name, startDate, endDate) VALUES (?,?,?,?,?)')
-        ->execute([$id, $slug, $name, $start, $end]);
+    db()->prepare('INSERT INTO Trip(id, slug, name, startDate, endDate, ownerToken, ownerPinHash) VALUES (?,?,?,?,?,?,?)')
+        ->execute([$id, $slug, $name, $start, $end, $ownerToken, $pinHash]);
 
     foreach ([
         ['Petit-déjeuner', '🥐'],
@@ -35,7 +40,76 @@ function actionCreateTrip(): never {
             ->execute([cuid(), $id, $cname, $icon]);
     }
 
+    // Le créateur devient organisateur sur cet appareil
+    grantOwner(['slug' => $slug, 'ownerToken' => $ownerToken]);
+    redirect('/t/' . $slug . '?created=1');
+}
+
+// --- Espace organisateur ----------------------------------------------------
+
+function actionAdminLogin(string $slug): never {
+    checkCsrf();
+    $trip = tripBySlug($slug);
+    if (!$trip) { http_response_code(404); exit('Sortie introuvable'); }
+    $pin = preg_replace('/\D/', '', (string) ($_POST['pin'] ?? ''));
+    if (!empty($trip['ownerPinHash']) && $pin !== '' && password_verify($pin, $trip['ownerPinHash'])) {
+        grantOwner($trip);
+        redirect('/t/' . $slug);
+    }
+    redirect('/t/' . $slug . '/admin?err=1');
+}
+
+function actionAdminClaim(string $slug): never {
+    checkCsrf();
+    $trip = tripBySlug($slug);
+    if (!$trip) { http_response_code(404); exit('Sortie introuvable'); }
+    // Réclamable uniquement si aucun PIN n'a été défini
+    if (isClaimable($trip)) {
+        grantOwner($trip);
+        redirect('/t/' . $slug . '?claimed=1');
+    }
+    redirect('/t/' . $slug . '/admin?err=1');
+}
+
+function actionAdminSetPin(string $slug): never {
+    $trip = requireOwnerBySlug($slug);
+    checkCsrf();
+    $pin = preg_replace('/\D/', '', (string) ($_POST['pin'] ?? ''));
+    if ($pin === '') {
+        // Retirer le PIN
+        db()->prepare('UPDATE Trip SET ownerPinHash = NULL WHERE id = ?')->execute([$trip['id']]);
+    } elseif (strlen($pin) >= 4) {
+        db()->prepare('UPDATE Trip SET ownerPinHash = ? WHERE id = ?')
+            ->execute([password_hash($pin, PASSWORD_DEFAULT), $trip['id']]);
+    }
     redirect('/t/' . $slug);
+}
+
+function actionAdminLogout(string $slug): never {
+    checkCsrf();
+    $trip = tripBySlug($slug);
+    if ($trip) clearOwner($trip);
+    redirect('/t/' . $slug);
+}
+
+function actionEditTrip(string $slug): never {
+    $trip = requireOwnerBySlug($slug);
+    checkCsrf();
+    $name = trim((string) ($_POST['name'] ?? '')) ?: $trip['name'];
+    $start = (string) ($_POST['startDate'] ?? $trip['startDate']);
+    $end = (string) ($_POST['endDate'] ?? $trip['endDate']);
+    if ($end < $start) { http_response_code(400); exit('La date de fin doit être après la date de début'); }
+    db()->prepare('UPDATE Trip SET name = ?, startDate = ?, endDate = ? WHERE id = ?')
+        ->execute([$name, $start, $end, $trip['id']]);
+    redirect('/t/' . $slug);
+}
+
+function actionDeleteTrip(string $slug): never {
+    $trip = requireOwnerBySlug($slug);
+    checkCsrf();
+    db()->prepare('DELETE FROM Trip WHERE id = ?')->execute([$trip['id']]);
+    clearOwner($trip);
+    redirect('/');
 }
 
 function tripIdFromSlug(string $slug): string {
@@ -47,11 +121,11 @@ function tripIdFromSlug(string $slug): string {
 }
 
 function actionAddParticipant(string $slug): never {
+    $trip = requireOwnerBySlug($slug);
     checkCsrf();
     $name = trim((string) ($_POST['name'] ?? ''));
     if ($name === '') redirect('/t/' . $slug . '/participants');
-    $tripId = tripIdFromSlug($slug);
-    $trip = tripBySlug($slug);
+    $tripId = $trip['id'];
 
     $pid = cuid();
     db()->prepare('INSERT INTO Participant(id, tripId, name, diet) VALUES (?,?,?,?)')
@@ -66,6 +140,7 @@ function actionAddParticipant(string $slug): never {
 }
 
 function actionRemoveParticipant(string $slug): never {
+    requireOwnerBySlug($slug);
     checkCsrf();
     $id = (string) ($_POST['id'] ?? '');
     db()->prepare('DELETE FROM Participant WHERE id = ?')->execute([$id]);
@@ -155,16 +230,17 @@ function actionRemoveMealItem(string $slug): never {
 }
 
 function actionAddCategory(string $slug): never {
+    $trip = requireOwnerBySlug($slug);
     checkCsrf();
-    $tripId = tripIdFromSlug($slug);
     $name = trim((string) ($_POST['name'] ?? ''));
     if ($name === '') redirect('/t/' . $slug . '/categories');
     db()->prepare('INSERT INTO Category(id, tripId, name, icon) VALUES (?,?,?,?)')
-        ->execute([cuid(), $tripId, $name, trim((string) ($_POST['icon'] ?? '')) ?: null]);
+        ->execute([cuid(), $trip['id'], $name, trim((string) ($_POST['icon'] ?? '')) ?: null]);
     redirect('/t/' . $slug . '/categories');
 }
 
 function actionRemoveCategory(string $slug): never {
+    requireOwnerBySlug($slug);
     checkCsrf();
     db()->prepare('DELETE FROM Category WHERE id = ?')
         ->execute([(string) ($_POST['id'] ?? '')]);
@@ -211,33 +287,6 @@ function actionTogglePurchased(string $slug): never {
     }
     if (isAjax()) { jsonOk(); }
     redirect('/t/' . $slug . '/courses');
-}
-
-function actionVote(string $slug): never {
-    checkCsrf();
-    $pid = (string) ($_POST['participantId'] ?? '');
-    $value = max(-1, min(1, (int) ($_POST['value'] ?? 0)));
-    $mealId = (string) ($_POST['mealId'] ?? '') ?: null;
-    $itemId = (string) ($_POST['categoryItemId'] ?? '') ?: null;
-    if ($pid === '' || (!$mealId && !$itemId)) { http_response_code(400); exit('bad params'); }
-
-    if ($mealId) {
-        $stmt = db()->prepare('SELECT id FROM Vote WHERE participantId = ? AND mealId = ?');
-        $stmt->execute([$pid, $mealId]);
-    } else {
-        $stmt = db()->prepare('SELECT id FROM Vote WHERE participantId = ? AND categoryItemId = ?');
-        $stmt->execute([$pid, $itemId]);
-    }
-    $existing = $stmt->fetchColumn();
-    if ($existing) {
-        db()->prepare('UPDATE Vote SET value = ? WHERE id = ?')->execute([$value, $existing]);
-    } else {
-        db()->prepare('INSERT INTO Vote(id, participantId, mealId, categoryItemId, value) VALUES (?,?,?,?,?)')
-            ->execute([cuid(), $pid, $mealId, $itemId, $value]);
-    }
-    if (isAjax()) { jsonOk(); }
-    $back = $mealId ? '/t/' . $slug . '/repas' : '/t/' . $slug . '/categories';
-    redirect($back);
 }
 
 function isAjax(): bool {

@@ -33,10 +33,6 @@ tripHeader($trip, 'repas');
             <div class="text-sm font-semibold text-sea-700 mb-2"><?= $ticon ?> <?= h($tlabel) ?></div>
             <div class="space-y-3">
               <?php foreach ($dayMeals as $meal): ?>
-                <?php
-                  $ups = array_filter($meal['votes'], fn($v) => (int) $v['value'] > 0);
-                  $downs = array_filter($meal['votes'], fn($v) => (int) $v['value'] < 0);
-                ?>
                 <div class="rounded bg-white border border-sea-100 p-3">
                   <div class="flex items-start justify-between gap-2">
                     <div class="flex-1">
@@ -55,11 +51,6 @@ tripHeader($trip, 'repas');
                       </div>
                     </div>
                     <div class="flex items-center gap-2">
-                      <span data-vote-target="meal" data-target-id="<?= h($meal['id']) ?>"
-                            data-up-count="<?= count($ups) ?>" data-down-count="<?= count($downs) ?>"
-                            data-votes='<?= h(json_encode($meal['votes'], JSON_UNESCAPED_UNICODE)) ?>'
-                            data-slug="<?= h($trip['slug']) ?>"
-                            class="vote-buttons inline-flex items-center gap-1"></span>
                       <form method="post" action="<?= h(url('/')) ?>" onsubmit="return confirm('Supprimer ce repas ?')">
                         <?php csrfInput(); ?>
                         <input type="hidden" name="_action" value="remove_meal">
